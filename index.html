@@ -222,6 +222,25 @@ kbd, .kbd { display: inline-block; font: 600 11px/1 var(--mono); padding: 3px 6p
 .q-type .ic { font-size: 14px; }
 .q-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--border-strong); }
 .q-badge { padding: 0 7px; border-radius: 4px; font-weight: 600; font-size: 12px; color: var(--warn); background: var(--warn-soft); line-height: 1.7; }
+.q-tag { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 99px; font-weight: 600; font-size: 12px; line-height: 1.75; letter-spacing: 0.01em; }
+.q-tag .ic { font-size: 12.5px; }
+.q-tag.mix { color: var(--warn); background: var(--warn-soft); box-shadow: inset 0 0 0 1px rgba(138, 100, 16, 0.18); }
+.q-tag.retry { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(155, 44, 31, 0.20); }
+.reinforce-note { display: flex; align-items: center; gap: 7px; margin-top: 12px; padding: 9px 13px; border-radius: 8px; font-size: 13px; font-weight: 500; line-height: 1.55; }
+.reinforce-note .ic { font-size: 15px; flex: none; }
+.reinforce-note.ok { background: var(--ok-soft); color: var(--ok); }
+.reinforce-note.warn { background: var(--warn-soft); color: var(--warn); }
+.reinforce-note.bad { background: var(--accent-soft); color: var(--accent); }
+.reinforce-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; margin: -6px 0 14px; border-radius: 9px; background: var(--soft); border: 1px solid var(--border); font-size: 12.5px; color: var(--text-2); }
+.reinforce-bar-l { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.reinforce-bar-l .ic { color: var(--warn); font-size: 14px; }
+.reinforce-bar-r { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mini-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--card); color: var(--text-2); font-size: 12px; font-weight: 500; transition: all 0.15s; }
+.mini-chip:hover { border-color: var(--ink); color: var(--text); }
+.mini-chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.mini-chip .ic { font-size: 12.5px; }
+.stat-box.clickable { cursor: pointer; transition: opacity 0.15s; }
+.stat-box.clickable:hover { opacity: 0.72; }
 .state { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 12.5px; }
 .state.ok { color: var(--ok); } .state.bad { color: var(--accent); } .state.warn { color: var(--warn); }
 .q-meta .spacer { margin-left: auto; }
@@ -316,7 +335,10 @@ kbd, .kbd { display: inline-block; font: 600 11px/1 var(--mono); padding: 3px 6p
 .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--muted); }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .grid-nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 16px; }
-.num-cell { background: transparent; color: var(--text-2); border-radius: 7px; padding: 7px 0; text-align: center; cursor: pointer; font-size: 13px; font-weight: 500; box-shadow: 0 0 0 1px var(--border); transition: all 0.12s; }
+.num-cell { position: relative; background: transparent; color: var(--text-2); border-radius: 7px; padding: 7px 0; text-align: center; cursor: pointer; font-size: 13px; font-weight: 500; box-shadow: 0 0 0 1px var(--border); transition: all 0.12s; }
+.num-cell.is-mix::after, .num-cell.is-retry::after { content: ""; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; }
+.num-cell.is-mix::after { background: var(--warn); }
+.num-cell.is-retry::after { background: var(--accent); }
 .num-cell:hover { box-shadow: 0 0 0 1px var(--ink); }
 .num-cell.cur { box-shadow: 0 0 0 2px var(--ink); color: var(--text); font-weight: 700; }
 .num-cell.s-ok { background: var(--ok-soft); color: var(--ok); box-shadow: none; }
@@ -430,6 +452,7 @@ i[data-ic] { display: inline-flex; font-style: normal; line-height: 0; }
     <div class="mastery-bar"><i id="masteryFill" style="width:0%"></i></div>
 
     <div class="quick-grid" id="quickGrid"></div>
+    <div class="reinforce-bar" id="reinforceBar"></div>
 
     <button class="custom-toggle" id="btnCustom" onclick="toggleCustom()">
       <span class="l"><i data-ic="sliders"></i>自定义题单<span class="hint">题型 · 章节 · 模式 · 顺序</span></span>
@@ -471,6 +494,8 @@ i[data-ic] { display: inline-flex; font-style: normal; line-height: 0; }
           <div><div class="sub-label">题目范围</div><div class="pill-row" id="scopePills"></div></div>
           <div><div class="sub-label">出题顺序</div><div class="pill-row" id="orderPills"></div></div>
           <div><div class="sub-label">本轮题量</div><div class="pill-row" id="limitPills"></div></div>
+          <div><div class="sub-label">错题穿插巩固（全书同题型）</div><div class="pill-row" id="mixModePills"></div></div>
+          <div><div class="sub-label">本轮做错当场回炉</div><div class="pill-row" id="retryPills"></div></div>
         </div>
         <hr class="divider" />
         <div class="launch-bar">
@@ -532,6 +557,7 @@ i[data-ic] { display: inline-flex; font-style: normal; line-height: 0; }
       <span><i style="background:var(--warn)"></i>模糊</span>
       <span><i style="background:var(--accent)"></i>错题</span>
       <span><i style="background:var(--border-strong)"></i>未做</span>
+      <span><i style="background:var(--warn);border-radius:50%"></i>角标=穿插/回炉</span>
     </div>
     <div class="grid-nums" id="drawerGrid"></div>
     <div style="margin-top:20px">
@@ -665,6 +691,8 @@ const ICONS = {
   book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
   listcheck: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
   award: '<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
   dice: '<rect width="18" height="18" x="3" y="3" rx="3"/><path d="M8 8h.01M16 8h.01M8 16h.01M16 16h.01M12 12h.01"/>',
@@ -684,43 +712,80 @@ document.addEventListener("click", (e) => {
 
 
 const STORAGE_KEY = "aquatic_histo_embryo_quiz_v1";
+const PREFS_KEY = "aquatic_histo_embryo_prefs_v1";
 const THEME_KEY = "aquatic_histo_embryo_theme_v1";
 
-// Persistent user state: { status: { id: 'ok'|'bad'|'warn' }, stars: { id: true }, wrongCount: { id: n } }
+// Persistent user state: { status: { id: 'ok'|'bad'|'warn' }, stars: { id: true }, wrongCount: { id: n }, lastReviewed: { id: ts } }
+function normalizeStore(raw) {
+  const s = {
+    status: (raw && raw.status) || {},
+    stars: (raw && raw.stars) || {},
+    wrongCount: (raw && raw.wrongCount) || {},
+    lastReviewed: (raw && raw.lastReviewed) || {},
+  };
+  // Migrate any active bad/warn record into permanent history wrong bank (wrongCount >= 1)
+  Object.keys(s.status).forEach(id => {
+    if ((s.status[id] === "bad" || s.status[id] === "warn") && !(s.wrongCount[id] > 0)) {
+      s.wrongCount[id] = 1;
+    }
+  });
+  return s;
+}
 let store = loadStore();
 function loadStore() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        status: parsed.status || {},
-        stars: parsed.stars || {},
-        wrongCount: parsed.wrongCount || {},
-      };
-    }
+    if (raw) return normalizeStore(JSON.parse(raw));
   } catch (e) {}
-  return { status: {}, stars: {}, wrongCount: {} };
+  return normalizeStore(null);
 }
 function saveStore() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
 }
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        mixMode: ["off", "light", "strong"].includes(p.mixMode) ? p.mixMode : "light",
+        inSessionRetry: typeof p.inSessionRetry === "boolean" ? p.inSessionRetry : true,
+      };
+    }
+  } catch (e) {}
+  return { mixMode: "light", inSessionRetry: true };
+}
+function savePrefs() {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({
+      mixMode: cfg.mixMode,
+      inSessionRetry: cfg.inSessionRetry,
+    }));
+  } catch (e) {}
+}
 
+const initPrefs = loadPrefs();
 // Config state
 let cfg = {
   types: new Set(["mcq", "fill", "def"]),
   chapters: new Set([1,2,3,4,5,6,7,8,9,10,11,12]),
   fillMode: "reveal",   // 'reveal' | 'type'
-  scope: "all",         // 'all' | 'orig' | 'review' | 'unseen' | 'star'
+  scope: "all",         // 'all' | 'orig' | 'review' | 'history' | 'unseen' | 'star'
   order: "seq",         // 'seq' | 'rand'
   limit: 0,             // 0 = all, 15, 30, 50
+  mixMode: initPrefs.mixMode,             // 'off' | 'light' | 'strong'
+  inSessionRetry: initPrefs.inSessionRetry, // true | false
 };
 
 // Active session state
 let session = {
-  list: [],
+  list: [],       // array of question objects
+  meta: [],       // parallel array: { slotId, kind: 'normal'|'mix'|'retry', priorWrongCount, sourceSlot? }
   idx: 0,
-  answers: {}, // q.id -> { done, result: 'ok'|'bad'|'warn', chosen?, revealed?:Set, typed?:[], graded?:[], flipped?:bool }
+  answers: {},    // slotId -> { done, result, chosen?, revealed?, typed?, graded?, flipped?, feedback?, countedWrong?, retrySlotId? }
+  retriedIds: new Set(),
+  nextSlotSeq: 0,
+  stats: { mixPlanned: 0, mixConquered: 0, retryQueued: 0, retryPassed: 0 },
 };
 
 const TYPE_META = {
@@ -751,11 +816,15 @@ $("btnTheme").onclick = () => {
   applyThemeUI(cur);
 };
 
-// ==================== FILTERING ====================
+// ==================== FILTERING & REINFORCEMENT MIXING ====================
+const isActiveWrong = (q) => store.status[q.id] === "bad" || store.status[q.id] === "warn";
+const isHistoryWrong = (q) => (store.wrongCount[q.id] || 0) > 0;
+
 function matchesScope(q) {
   const st = store.status[q.id];
   if (cfg.scope === "orig") return !!q.orig;
   if (cfg.scope === "review") return st === "bad" || st === "warn";
+  if (cfg.scope === "history") return isHistoryWrong(q);
   if (cfg.scope === "unseen") return !st;
   if (cfg.scope === "star") return !!store.stars[q.id];
   return true;
@@ -764,6 +833,79 @@ function getFilteredQuestions() {
   return BANK.questions.filter(q =>
     cfg.types.has(q.type) && cfg.chapters.has(q.chapter) && matchesScope(q)
   );
+}
+function shouldMixForScope(scope) {
+  return cfg.mixMode !== "off" && (scope === "all" || scope === "unseen" || scope === "orig");
+}
+function pickMixQuestions(basePool, typesSet, scope) {
+  if (!shouldMixForScope(scope) || !basePool.length) return [];
+  const baseIds = new Set(basePool.map(q => q.id));
+  const step = cfg.mixMode === "strong" ? 3 : 5;
+  const targetMix = basePool.length >= 3 ? Math.max(1, Math.floor(basePool.length / step)) : 1;
+
+  // All-book same-type wrong pool (excluding questions already in basePool)
+  const candidates = BANK.questions.filter(q => typesSet.has(q.type) && !baseIds.has(q.id));
+  const tier1 = candidates.filter(isActiveWrong).sort((a, b) => {
+    const priA = store.status[a.id] === "bad" ? 2 : 1;
+    const priB = store.status[b.id] === "bad" ? 2 : 1;
+    if (priB !== priA) return priB - priA;
+    const wcDiff = (store.wrongCount[b.id] || 1) - (store.wrongCount[a.id] || 1);
+    if (wcDiff !== 0) return wcDiff;
+    return (store.lastReviewed[a.id] || 0) - (store.lastReviewed[b.id] || 0);
+  });
+
+  if (tier1.length > 0) {
+    // Take top candidates with slight randomness inside the top slice so sessions stay fresh
+    const take = Math.min(targetMix, tier1.length);
+    const windowSize = Math.min(tier1.length, take + 3);
+    const chosen = shuffle(tier1.slice(0, windowSize)).slice(0, take);
+    return chosen;
+  }
+
+  // Fallback: all active wrongs are conquered -> low-frequency anti-forgetting check from History Wrong Bank (max 2)
+  const tier2 = candidates.filter(q => isHistoryWrong(q) && !isActiveWrong(q)).sort((a, b) => {
+    const lrDiff = (store.lastReviewed[a.id] || 0) - (store.lastReviewed[b.id] || 0);
+    if (lrDiff !== 0) return lrDiff;
+    return (store.wrongCount[b.id] || 1) - (store.wrongCount[a.id] || 1);
+  });
+  if (tier2.length > 0) {
+    const take = Math.min(2, targetMix, tier2.length);
+    return tier2.slice(0, take);
+  }
+  return [];
+}
+function interleaveSession(basePool, mixList) {
+  const list = [];
+  const meta = [];
+  let seq = 0;
+  const pushEntry = (q, kind) => {
+    list.push(q);
+    meta.push({
+      slotId: `S${seq++}`,
+      kind,
+      priorWrongCount: store.wrongCount[q.id] || 0,
+    });
+  };
+  if (!mixList.length) {
+    basePool.forEach(q => pushEntry(q, "normal"));
+    return { list, meta, nextSlotSeq: seq };
+  }
+  // Spread mixList evenly across basePool, never at index 0
+  const n = basePool.length;
+  const k = mixList.length;
+  const insertAfter = new Map();
+  for (let m = 0; m < k; m++) {
+    // Position between ~2 and n-1 evenly spaced
+    const pos = Math.min(n - 1, Math.max(1, Math.round(((m + 1) * n) / (k + 1)) - 1));
+    if (!insertAfter.has(pos)) insertAfter.set(pos, []);
+    insertAfter.get(pos).push(mixList[m]);
+  }
+  for (let i = 0; i < n; i++) {
+    pushEntry(basePool[i], "normal");
+    const extras = insertAfter.get(i);
+    if (extras) extras.forEach(mq => pushEntry(mq, "mix"));
+  }
+  return { list, meta, nextSlotSeq: seq };
 }
 
 // ==================== RENDER HOME ====================
@@ -782,6 +924,8 @@ function quickStart(kind) {
     cfg.order = "seq"; cfg.limit = 20;
   } else if (kind === "review") {
     cfg.scope = "review"; cfg.order = "rand"; cfg.limit = 0;
+  } else if (kind === "history") {
+    cfg.scope = "history"; cfg.order = "seq"; cfg.limit = 0;
   } else if (kind === "orig") {
     cfg.scope = "orig"; cfg.order = "seq"; cfg.limit = 0;
   } else if (kind === "random") {
@@ -789,12 +933,23 @@ function quickStart(kind) {
   }
   startSession();
 }
+function cycleMixMode() {
+  const order = ["light", "strong", "off"];
+  cfg.mixMode = order[(order.indexOf(cfg.mixMode) + 1) % order.length];
+  savePrefs();
+  renderHome();
+}
+function toggleInSessionRetry() {
+  cfg.inSessionRetry = !cfg.inSessionRetry;
+  savePrefs();
+  renderHome();
+}
 function renderHome() {
   const all = BANK.questions;
-  const isRev = (q) => store.status[q.id] === "bad" || store.status[q.id] === "warn";
   const doneCnt = all.filter(q => store.status[q.id]).length;
   const okCnt = all.filter(q => store.status[q.id] === "ok").length;
-  const reviewCnt = all.filter(isRev).length;
+  const reviewCnt = all.filter(isActiveWrong).length;
+  const historyCnt = all.filter(isHistoryWrong).length;
   const origCnt = all.filter(q => q.orig).length;
   const starCnt = all.filter(q => store.stars[q.id]).length;
   const unseenCnt = all.length - doneCnt;
@@ -803,21 +958,34 @@ function renderHome() {
   $("brandSub").textContent = `${all.length} 题 · 含 ${origCnt} 道老师原题 · 进度自动保存在本机`;
   $("heroTitle").textContent = doneCnt ? "继续今天的刷题" : "开始第一轮刷题";
   $("heroSub").textContent = doneCnt
-    ? `已掌握 ${okCnt} / ${all.length} 题${reviewCnt ? `，${reviewCnt} 题待复习` : "，暂无错题"}`
+    ? `已掌握 ${okCnt} / ${all.length} 题（掌握率 ${acc}%）${reviewCnt ? ` · ${reviewCnt} 题待巩固` : " · 待巩固已清零"}${historyCnt ? ` · ${historyCnt} 题历史错题` : ""}`
     : `共 ${all.length} 题，选一种方式开始吧`;
   $("masteryFill").style.width = `${(okCnt / all.length) * 100}%`;
 
   $("homeStats").innerHTML = `
     <div class="stat-box"><div class="stat-num">${all.length}</div><div class="stat-lbl">全书题库</div></div>
     <div class="stat-box"><div class="stat-num ok">${okCnt}</div><div class="stat-lbl">已掌握</div></div>
-    <div class="stat-box"><div class="stat-num bad">${reviewCnt}</div><div class="stat-lbl">待复习（错题 / 模糊）</div></div>
-    <div class="stat-box"><div class="stat-num warn">${doneCnt ? acc + "%" : "—"}</div><div class="stat-lbl">累计掌握率（已刷 ${doneCnt}）</div></div>
+    <div class="stat-box ${reviewCnt ? "clickable" : ""}" ${reviewCnt ? `onclick="quickStart('review')" title="点击重刷待巩固错题"` : ""}><div class="stat-num bad">${reviewCnt}</div><div class="stat-lbl">待巩固（当前错题）</div></div>
+    <div class="stat-box ${historyCnt ? "clickable" : ""}" ${historyCnt ? `onclick="quickStart('history')" title="点击查看考前历史错题库（永不移除）"` : ""}><div class="stat-num warn">${historyCnt}</div><div class="stat-lbl">历史错题（永久保留）</div></div>
   `;
+
+  // Estimate mix count for continue quick card
+  const contScope = unseenCnt > 0 ? "unseen" : "all";
+  const contBase = all.filter(q => contScope === "unseen" ? !store.status[q.id] : true).slice(0, 20);
+  const contMix = pickMixQuestions(contBase, new Set(ALL_TYPES), contScope).length;
+
+  const reviewCard = reviewCnt > 0
+    ? { k: "review", ico: "retry", cls: "red", title: "错题重刷", desc: `${reviewCnt} 道待巩固错题，随机排序攻克`, on: true }
+    : historyCnt > 0
+      ? { k: "history", ico: "archive", cls: "amber", title: "历史错题总复习", desc: `待巩固已清零 · ${historyCnt} 道曾错题按错次降序复盘`, on: true }
+      : { k: "review", ico: "retry", cls: "red", title: "错题重刷", desc: "暂无错题", on: false };
 
   const quick = [
     { k: "continue", ico: "play", cls: "", title: unseenCnt ? "继续刷题" : "再刷一轮",
-      desc: unseenCnt ? `还有 ${unseenCnt} 道新题，每组 20 题` : "题库已全部做过，随机抽一组复习", on: true },
-    { k: "review", ico: "retry", cls: "red", title: "错题重刷", desc: reviewCnt ? `${reviewCnt} 道错题 / 模糊题，随机排序` : "暂无错题", on: reviewCnt > 0 },
+      desc: unseenCnt
+        ? `还有 ${unseenCnt} 道新题，每组 20 题${contMix ? ` + 穿插 ${contMix} 道错题` : ""}`
+        : `题库已全部做过，每组 20 题${contMix ? ` + 穿插 ${contMix} 道错题` : ""}`, on: true },
+    reviewCard,
     { k: "orig", ico: "flag", cls: "amber", title: "老师原题", desc: `${origCnt} 道，期末最该先过一遍`, on: origCnt > 0 },
     { k: "random", ico: "dice", cls: "green", title: "随机 15 题", desc: "全书随机抽题，快速热身", on: true },
   ];
@@ -828,6 +996,17 @@ function renderHome() {
       <span class="qc-go">${ic("arrow-right")}</span>
     </button>
   `).join("");
+
+  // Quick reinforcement bar
+  const mixLabel = cfg.mixMode === "light" ? "轻度 · 每5题插1" : cfg.mixMode === "strong" ? "强化 · 每3题插1" : "已关闭";
+  $("reinforceBar").innerHTML = `
+    <span class="reinforce-bar-l">${ic("history")}<strong>错题巩固策略</strong></span>
+    <span class="reinforce-bar-r">
+      <button class="mini-chip ${cfg.mixMode !== "off" ? "on" : ""}" onclick="cycleMixMode()" title="点击切换跨轮错题穿插频率">${ic("history")}跨轮穿插：${mixLabel}</button>
+      <button class="mini-chip ${cfg.inSessionRetry ? "on" : ""}" onclick="toggleInSessionRetry()" title="本轮刚做错的题隔 4–5 题再考一次">${ic("repeat")}当场回炉：${cfg.inSessionRetry ? "开启" : "关闭"}</button>
+      ${historyCnt ? `<button class="mini-chip" onclick="quickStart('history')" title="曾错过的全部题目，永不自动移除">${ic("archive")}历史错题 ${historyCnt}</button>` : ""}
+    </span>
+  `;
 
   // Type pills
   const typeCounts = { mcq: 0, fill: 0, def: 0 };
@@ -842,7 +1021,7 @@ function renderHome() {
   $("chGrid").innerHTML = BANK.chapters.map(ch => {
     const chQs = all.filter(q => q.chapter === ch.id && cfg.types.has(q.type));
     const chOk = chQs.filter(q => store.status[q.id] === "ok").length;
-    const chRev = chQs.filter(isRev).length;
+    const chRev = chQs.filter(isActiveWrong).length;
     const pct = chQs.length ? Math.round((chOk / chQs.length) * 100) : 0;
     return `
       <div class="ch-card ${cfg.chapters.has(ch.id) ? "active" : ""}" onclick="toggleChapter(${ch.id})">
@@ -852,7 +1031,7 @@ function renderHome() {
         </div>
         <div class="ch-meta">
           <span>已掌握 ${chOk}/${chQs.length}</span>
-          ${chRev ? `<span style="color:var(--accent);">待复习 ${chRev}</span>` : `<span>${pct}%</span>`}
+          ${chRev ? `<span style="color:var(--accent);">待巩固 ${chRev}</span>` : `<span>${pct}%</span>`}
         </div>
         <div class="mini-bar"><i style="width:${pct}%"></i></div>
       </div>
@@ -868,7 +1047,8 @@ function renderHome() {
   $("scopePills").innerHTML = [
     ["all", "全部题目"],
     ["orig", `仅老师原题 <span class="cnt">${origCnt}</span>`],
-    ["review", `错题 / 模糊 <span class="cnt">${reviewCnt}</span>`],
+    ["review", `待巩固 <span class="cnt">${reviewCnt}</span>`],
+    ["history", `${ic("archive")}历史错题 <span class="cnt">${historyCnt}</span>`],
     ["unseen", `未做新题 <span class="cnt">${unseenCnt}</span>`],
     ["star", `收藏 <span class="cnt">${starCnt}</span>`],
   ].map(([k, lbl]) => pill(cfg.scope === k, `setCfg('scope','${k}')`, lbl)).join("");
@@ -879,19 +1059,35 @@ function renderHome() {
   $("limitPills").innerHTML = [[0, "全部"], [15, "15 题"], [30, "30 题"], [50, "50 题"]]
     .map(([k, lbl]) => pill(cfg.limit === k, `setCfg('limit',${k})`, lbl)).join("");
 
-  // Match summary
+  $("mixModePills").innerHTML = [
+    ["off", "关闭"],
+    ["light", `${ic("history")}轻度（每 5 题插 1）`],
+    ["strong", `${ic("history")}强化（每 3 题插 1）`],
+  ].map(([k, lbl]) => pill(cfg.mixMode === k, `setPref('mixMode','${k}')`, lbl)).join("");
+
+  $("retryPills").innerHTML = [
+    [true, `${ic("repeat")}开启（隔 4–5 题再考）`],
+    [false, "关闭"],
+  ].map(([k, lbl]) => pill(cfg.inSessionRetry === k, `setPref('inSessionRetry',${k})`, lbl)).join("");
+
+  // Match summary + mix preview
   const matched = getFilteredQuestions();
-  const actual = cfg.limit > 0 ? Math.min(cfg.limit, matched.length) : matched.length;
+  const baseCount = cfg.limit > 0 ? Math.min(cfg.limit, matched.length) : matched.length;
+  const previewBase = matched.slice(0, baseCount);
+  const mixPreviewCnt = pickMixQuestions(previewBase, cfg.types, cfg.scope).length;
+  const actual = baseCount + mixPreviewCnt;
   const breakdown = ALL_TYPES
     .map(t => [TYPE_META[t].label, matched.filter(q => q.type === t).length])
     .filter(x => x[1] > 0)
     .map(x => `${x[0]} ${x[1]}`).join(" + ");
   $("matchInfo").innerHTML = matched.length
-    ? `匹配 <strong>${matched.length}</strong> 题（${breakdown}）${cfg.limit > 0 && matched.length > cfg.limit ? `，本轮抽 <strong>${actual}</strong> 题` : ""}`
+    ? `匹配 <strong>${matched.length}</strong> 题（${breakdown}）${cfg.limit > 0 && matched.length > cfg.limit ? `，本轮抽 <strong>${baseCount}</strong> 题` : ""}${mixPreviewCnt ? ` + 穿插 <strong>${mixPreviewCnt}</strong> 道错题巩固` : ""}`
     : `当前条件下没有题目，请调整题型、章节或范围`;
   const btn = $("btnStart");
   btn.disabled = actual === 0;
-  btn.innerHTML = actual > 0 ? `开始刷题 · ${actual} 题${ic("arrow-right")}` : "暂无匹配题目";
+  btn.innerHTML = actual > 0
+    ? `开始刷题 · ${actual} 题${mixPreviewCnt ? `（含 ${mixPreviewCnt} 错题巩固）` : ""}${ic("arrow-right")}`
+    : "暂无匹配题目";
 }
 
 function toggleType(t) {
@@ -921,6 +1117,7 @@ function presetChapters(mode) {
   renderHome();
 }
 function setCfg(k, v) { cfg[k] = v; renderHome(); }
+function setPref(k, v) { cfg[k] = v; savePrefs(); renderHome(); }
 
 // ==================== SESSION START ====================
 function shuffle(arr) {
@@ -931,20 +1128,48 @@ function shuffle(arr) {
   }
   return a;
 }
+function curSlot() {
+  const q = session.list[session.idx];
+  const meta = session.meta[session.idx];
+  const key = meta ? meta.slotId : (q ? q.id : "");
+  return { q, meta, key };
+}
 function startSession(customList) {
   let pool = customList ? customList.slice() : getFilteredQuestions();
   if (!pool.length) return;
+  let mixList = [];
   if (!customList) {
-    if (cfg.order === "rand") pool = shuffle(pool);
-    else {
+    if (cfg.order === "rand") {
+      pool = shuffle(pool);
+    } else if (cfg.scope === "history") {
+      // History Wrong Bank: highest wrongCount first, then active wrongs before conquered
+      pool.sort((a, b) => {
+        const wc = (store.wrongCount[b.id] || 0) - (store.wrongCount[a.id] || 0);
+        if (wc !== 0) return wc;
+        const actA = isActiveWrong(a) ? 1 : 0;
+        const actB = isActiveWrong(b) ? 1 : 0;
+        if (actB !== actA) return actB - actA;
+        return a.chapter - b.chapter || a.num - b.num;
+      });
+    } else {
       // Order cleanly by chapter then type (mcq -> fill -> def) then original number
       const tRank = { mcq: 0, fill: 1, def: 2 };
       pool.sort((a, b) => a.chapter - b.chapter || tRank[a.type] - tRank[b.type] || a.num - b.num);
     }
     if (cfg.limit > 0 && pool.length > cfg.limit) pool = pool.slice(0, cfg.limit);
+    mixList = pickMixQuestions(pool, cfg.types, cfg.scope);
   }
-  session = { list: pool, idx: 0, answers: {} };
-  window._lastQuizQid = null;
+  const built = interleaveSession(pool, mixList);
+  session = {
+    list: built.list,
+    meta: built.meta,
+    idx: 0,
+    answers: {},
+    retriedIds: new Set(),
+    nextSlotSeq: built.nextSlotSeq,
+    stats: { mixPlanned: mixList.length, mixConquered: 0, retryQueued: 0, retryPassed: 0 },
+  };
+  window._lastQuizSlotId = null;
   document.getElementById("viewHome").classList.add("hidden");
   document.getElementById("viewSummary").classList.add("hidden");
   document.getElementById("viewQuiz").classList.remove("hidden");
@@ -969,12 +1194,113 @@ document.querySelectorAll("#liveFillSeg button").forEach(btn => {
 });
 
 function recordResult(q, res) {
-  store.status[q.id] = res;
-  if (res === "bad") store.wrongCount[q.id] = (store.wrongCount[q.id] || 0) + 1;
+  const { meta, key } = curSlot();
+  if (!session.answers[key]) session.answers[key] = {};
+  const ans = session.answers[key];
+  const prevStoreStatus = store.status[q.id];
+  const wasActiveWrong = prevStoreStatus === "bad" || prevStoreStatus === "warn";
+
+  store.lastReviewed[q.id] = Date.now();
+  let feedback = null;
+
+  if (res === "bad") {
+    store.status[q.id] = "bad";
+    if (!ans.countedWrong) {
+      store.wrongCount[q.id] = (store.wrongCount[q.id] || 0) + 1;
+      ans.countedWrong = true;
+    }
+    if (cfg.inSessionRetry && meta.kind !== "retry" && !session.retriedIds.has(q.id)) {
+      const insertPos = Math.min(session.list.length, session.idx + 5);
+      const retrySlotId = `S${session.nextSlotSeq++}`;
+      session.list.splice(insertPos, 0, q);
+      session.meta.splice(insertPos, 0, {
+        slotId: retrySlotId,
+        kind: "retry",
+        priorWrongCount: store.wrongCount[q.id] || 1,
+        sourceSlot: key,
+      });
+      session.retriedIds.add(q.id);
+      ans.retrySlotId = retrySlotId;
+      session.stats.retryQueued++;
+      const ahead = insertPos - session.idx;
+      feedback = {
+        kind: "bad",
+        ico: "repeat",
+        text: `已排入 ${ahead} 题后本轮回炉巩固，同时永久记入历史错题库`,
+      };
+    } else if (meta.kind === "retry") {
+      feedback = {
+        kind: "bad",
+        ico: "history",
+        text: "本轮不再重复弹出，已留在高优先级待巩固，下次刷题继续强化",
+      };
+    } else {
+      feedback = {
+        kind: "bad",
+        ico: "archive",
+        text: "已记入待巩固队列与永久历史错题库",
+      };
+    }
+  } else if (res === "warn") {
+    store.status[q.id] = "warn";
+    if (!(store.wrongCount[q.id] > 0)) store.wrongCount[q.id] = 1;
+    feedback = {
+      kind: "warn",
+      ico: "history",
+      text: "已保留在待跨轮巩固与永久历史错题库",
+    };
+  } else if (res === "ok") {
+    // If user previously clicked 'bad' on this exact same slot and queued an unvisited retry, cancel it cleanly
+    if (ans.retrySlotId) {
+      const rIdx = session.meta.findIndex(m => m.slotId === ans.retrySlotId);
+      if (rIdx > session.idx && !session.answers[ans.retrySlotId]?.done) {
+        session.list.splice(rIdx, 1);
+        session.meta.splice(rIdx, 1);
+        session.retriedIds.delete(q.id);
+        session.stats.retryQueued = Math.max(0, session.stats.retryQueued - 1);
+      }
+      delete ans.retrySlotId;
+    }
+
+    if (meta.kind === "retry") {
+      // Strict cross-session graduation: in-session retry pass -> stays 'warn' until next session!
+      store.status[q.id] = "warn";
+      if (!ans.countedRetryPass) {
+        session.stats.retryPassed++;
+        ans.countedRetryPass = true;
+      }
+      feedback = {
+        kind: "warn",
+        ico: "check-circle",
+        text: "本轮回炉通过！已转入待跨轮巩固，下次新题中再验证一次即算攻克",
+      };
+    } else if (meta.kind === "mix") {
+      store.status[q.id] = "ok";
+      if (!ans.countedMixConq) {
+        session.stats.mixConquered++;
+        ans.countedMixConq = true;
+      }
+      feedback = {
+        kind: "ok",
+        ico: "check-circle",
+        text: "跨轮巩固通过，已标记掌握（仍永久保留在历史错题库供考前总复习）",
+      };
+    } else {
+      store.status[q.id] = "ok";
+      if (wasActiveWrong || isHistoryWrong(q)) {
+        feedback = {
+          kind: "ok",
+          ico: "archive",
+          text: "已标记掌握，仍永久保留在历史错题库供考前复盘",
+        };
+      }
+    }
+  }
+
   saveStore();
-  if (!session.answers[q.id]) session.answers[q.id] = {};
-  session.answers[q.id].done = true;
-  session.answers[q.id].result = res;
+  ans.done = true;
+  ans.result = res;
+  ans.feedback = feedback;
 }
 
 // ==================== FORGIVING FILL GRADER ====================
@@ -1040,9 +1366,15 @@ function rateBtn(kind, label, key, ans, adv) {
   return `<button class="rate-btn ${kind}${ans.result === kind ? " on" : ""}" onclick="rateCurrent('${kind}'${adv ? ", true" : ""})">${ic(icn)}${label}<kbd>${key}</kbd></button>`;
 }
 
+function renderFeedbackHtml(ans) {
+  if (!ans || !ans.feedback) return "";
+  const fb = ans.feedback;
+  return `<div class="reinforce-note ${fb.kind}">${ic(fb.ico)}<span>${fb.text}</span></div>`;
+}
+
 function renderQuiz() {
-  const q = session.list[session.idx];
-  const ans = session.answers[q.id] || {};
+  const { q, meta, key } = curSlot();
+  const ans = session.answers[key] || {};
   const ch = CH_MAP[q.chapter];
   document.body.classList.add("in-quiz");
 
@@ -1060,14 +1392,24 @@ function renderQuiz() {
 
   const st = store.status[q.id];
   const stTag = st === "ok" ? `<span class="state ok">${ic("check-circle", "")}已掌握</span>`
-              : st === "bad" ? `<span class="state bad">${ic("x-circle")}错题本</span>`
-              : st === "warn" ? `<span class="state warn">${ic("alert")}待复习</span>` : "";
+              : st === "bad" ? `<span class="state bad">${ic("x-circle")}待巩固</span>`
+              : st === "warn" ? `<span class="state warn">${ic("alert")}待跨轮巩固</span>` : "";
+
+  let reinforceBadge = "";
+  const wc = meta.kind === "normal" ? (store.wrongCount[q.id] || 0) : (meta.priorWrongCount || store.wrongCount[q.id] || 1);
+  if (meta.kind === "retry") {
+    reinforceBadge = `<span class="q-tag retry">${ic("repeat")}本轮回炉</span>`;
+  } else if (meta.kind === "mix" || wc > 0) {
+    reinforceBadge = `<span class="q-tag mix">${ic("history")}${wc >= 2 ? `曾错 ${wc} 次` : "曾错过"}</span>`;
+  }
+
   const starred = !!store.stars[q.id];
   const headHtml = `
     <div class="q-meta">
       <span class="q-type">${ic(TYPE_META[q.type].icon)}${TYPE_META[q.type].label} #${q.num}</span>
       <span>${ch.name}</span>
       ${q.orig ? `<span class="q-badge">${q.orig}</span>` : ""}
+      ${reinforceBadge}
       ${stTag ? `<span class="q-sep"></span>${stTag}` : ""}
       <button class="icon-btn star-btn spacer ${starred ? "on" : ""}" onclick="toggleStar('${q.id}')" title="${starred ? "取消收藏" : "收藏"}（S）" style="width:32px;height:32px">${ic("star")}</button>
     </div>
@@ -1079,13 +1421,13 @@ function renderQuiz() {
   else bodyHtml = renderDefBody(q, ans);
 
   const card = $("qCard");
-  const isNewQ = window._lastQuizQid !== q.id;
+  const isNewSlot = window._lastQuizSlotId !== key;
   const prevY = window.scrollY;
   card.innerHTML = headHtml + bodyHtml;
   FRESH = false;
-  if (isNewQ) {
+  if (isNewSlot) {
     window.scrollTo(0, 0);
-    window._lastQuizQid = q.id;
+    window._lastQuizSlotId = key;
     card.classList.remove("enter"); void card.offsetWidth; card.classList.add("enter");
   } else {
     window.scrollTo(0, prevY);
@@ -1096,9 +1438,9 @@ function renderQuiz() {
     const inputs = [...document.querySelectorAll(".blank-input")];
     inputs.forEach((inp, i) => {
       inp.oninput = () => {
-        if (!session.answers[q.id]) session.answers[q.id] = {};
-        if (!session.answers[q.id].typed) session.answers[q.id].typed = [];
-        session.answers[q.id].typed[i] = inp.value;
+        if (!session.answers[key]) session.answers[key] = {};
+        if (!session.answers[key].typed) session.answers[key].typed = [];
+        session.answers[key].typed[i] = inp.value;
       };
       inp.onkeydown = (e) => {
         if (e.key === "Enter") {
@@ -1158,6 +1500,7 @@ function renderMcqBody(q, ans) {
           <span class="exp-ans">${isOk ? `答案 <b>${q.ans}</b>` : `你选了 <b class="you">${chosen}</b>　正确答案 <b>${q.ans}</b>`}</span>
         </div>
         <div class="exp-body"><span class="exp-label">解析</span>${q.exp}</div>
+        ${renderFeedbackHtml(ans)}
       </div>
     `;
   }
@@ -1181,6 +1524,7 @@ function renderFillBody(q, ans) {
     return `
       <div class="q-stem">${stemHtml}</div>
       ${q.note && allShown ? `<div class="exp-box"><div class="exp-body"><span class="exp-label">补充口径</span>${q.note}</div></div>` : ""}
+      ${renderFeedbackHtml(ans)}
       <div class="fill-actions">
         <button class="btn btn-sm" onclick="toggleAllBlanks()">${allShown ? ic("eye-off") + "全部盖住" : ic("eye") + "全部揭晓"} <kbd>Space</kbd></button>
         <div class="rate-inline">
@@ -1218,6 +1562,7 @@ function renderFillBody(q, ans) {
           </div>
           <div class="exp-body"><span class="exp-label">参考答案</span>${q.blanks.map((b, i) => `<strong>(${i + 1}) ${b}</strong>`).join("　")}</div>
           ${q.note ? `<div class="exp-note">${q.note}</div>` : ""}
+          ${renderFeedbackHtml(ans)}
         </div>
       `;
     }
@@ -1252,6 +1597,7 @@ function renderDefBody(q, ans) {
         <div class="lbl">标准答案 · 高亮为核心踩分词</div>
         <div>${q.ans}</div>
       </div>
+      ${renderFeedbackHtml(ans)}
       <div class="rate-row">
         ${rateBtn("ok", "已掌握", 1, ans, true)}
         ${rateBtn("warn", "有点模糊", 2, ans, true)}
@@ -1273,38 +1619,38 @@ function revealExp() {
   if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 function pickMcq(letter) {
-  const q = session.list[session.idx];
-  if (session.answers[q.id] && session.answers[q.id].chosen) return;
+  const { q, key } = curSlot();
+  if (session.answers[key] && session.answers[key].chosen) return;
   const isOk = letter === q.ans;
-  session.answers[q.id] = { done: true, chosen: letter, result: isOk ? "ok" : "bad" };
+  session.answers[key] = { done: true, chosen: letter, result: isOk ? "ok" : "bad" };
   recordResult(q, isOk ? "ok" : "bad");
   FRESH = true;
   renderQuiz();
   revealExp();
 }
 function toggleBlank(i) {
-  const q = session.list[session.idx];
-  if (!session.answers[q.id]) session.answers[q.id] = {};
-  if (!session.answers[q.id].revealed) session.answers[q.id].revealed = new Set();
-  const s = session.answers[q.id].revealed;
+  const { key } = curSlot();
+  if (!session.answers[key]) session.answers[key] = {};
+  if (!session.answers[key].revealed) session.answers[key].revealed = new Set();
+  const s = session.answers[key].revealed;
   if (s.has(i)) s.delete(i); else s.add(i);
   renderQuiz();
 }
 function toggleAllBlanks() {
-  const q = session.list[session.idx];
-  if (!session.answers[q.id]) session.answers[q.id] = {};
-  const s = session.answers[q.id].revealed || new Set();
-  if (s.size >= q.blanks.length) session.answers[q.id].revealed = new Set();
-  else session.answers[q.id].revealed = new Set(q.blanks.map((_, i) => i));
+  const { q, key } = curSlot();
+  if (!session.answers[key]) session.answers[key] = {};
+  const s = session.answers[key].revealed || new Set();
+  if (s.size >= q.blanks.length) session.answers[key].revealed = new Set();
+  else session.answers[key].revealed = new Set(q.blanks.map((_, i) => i));
   renderQuiz();
 }
 function submitFillType() {
-  const q = session.list[session.idx];
+  const { q, key } = curSlot();
   const inputs = [...document.querySelectorAll(".blank-input")].map(el => el.value);
   const graded = q.blanks.map((b, i) => checkBlankAnswer(inputs[i] || "", b));
   const allOk = graded.every(Boolean);
-  session.answers[q.id] = {
-    ...(session.answers[q.id] || {}),
+  session.answers[key] = {
+    ...(session.answers[key] || {}),
     typed: inputs, graded, submitted: true, done: true,
     result: allOk ? "ok" : "bad"
   };
@@ -1314,11 +1660,11 @@ function submitFillType() {
   revealExp();
 }
 function giveUpFillType() {
-  const q = session.list[session.idx];
+  const { q, key } = curSlot();
   const inputs = [...document.querySelectorAll(".blank-input")].map(el => el.value);
   const graded = q.blanks.map(() => false);
-  session.answers[q.id] = {
-    ...(session.answers[q.id] || {}),
+  session.answers[key] = {
+    ...(session.answers[key] || {}),
     typed: inputs, graded, submitted: true, done: true, result: "bad"
   };
   recordResult(q, "bad");
@@ -1327,26 +1673,30 @@ function giveUpFillType() {
   revealExp();
 }
 function retryFillType() {
-  const q = session.list[session.idx];
-  session.answers[q.id] = { typed: [], submitted: false };
+  const { key } = curSlot();
+  session.answers[key] = { typed: [], submitted: false };
   renderQuiz();
 }
 function flipDef() {
-  const q = session.list[session.idx];
-  if (!session.answers[q.id]) session.answers[q.id] = {};
-  session.answers[q.id].flipped = true;
+  const { key } = curSlot();
+  if (!session.answers[key]) session.answers[key] = {};
+  session.answers[key].flipped = true;
   renderQuiz();
   const el = document.querySelector("#qCard .rate-row");
   if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 function rateCurrent(res, autoAdvance = false) {
-  const q = session.list[session.idx];
+  const { q, key } = curSlot();
   recordResult(q, res);
-  if (autoAdvance && session.idx < session.list.length - 1) {
-    session.idx++;
-    renderQuiz();
-  } else if (autoAdvance && session.idx === session.list.length - 1) {
-    showSummary();
+  const fb = session.answers[key]?.feedback;
+  if (autoAdvance) {
+    if (fb && fb.text) showToast(fb.text);
+    if (session.idx < session.list.length - 1) {
+      session.idx++;
+      renderQuiz();
+    } else {
+      showSummary();
+    }
   } else {
     renderQuiz();
   }
@@ -1364,9 +1714,12 @@ $("btnNext").onclick = goNext;
 // Drawer
 function openDrawer() {
   document.getElementById("drawerGrid").innerHTML = session.list.map((q, i) => {
-    const a = session.answers[q.id];
+    const m = session.meta[i];
+    const a = m ? session.answers[m.slotId] : null;
     const cls = a && a.result ? `s-${a.result}` : "";
-    return `<div class="num-cell ${cls} ${i === session.idx ? "cur" : ""}" onclick="jumpTo(${i})">${i + 1}</div>`;
+    const kindCls = m && m.kind === "mix" ? "is-mix" : m && m.kind === "retry" ? "is-retry" : "";
+    const ttl = m && m.kind === "mix" ? "穿插旧错题" : m && m.kind === "retry" ? "本轮回炉题" : "";
+    return `<div class="num-cell ${cls} ${kindCls} ${i === session.idx ? "cur" : ""}" ${ttl ? `title="${ttl}"` : ""} onclick="jumpTo(${i})">${i + 1}</div>`;
   }).join("");
   document.getElementById("drawerOverlay").classList.add("open");
 }
@@ -1382,32 +1735,53 @@ function showSummary() {
   $("viewQuiz").classList.add("hidden");
   document.body.classList.remove("in-quiz");
   const total = session.list.length;
-  const okList = session.list.filter(q => session.answers[q.id]?.result === "ok");
-  const warnList = session.list.filter(q => session.answers[q.id]?.result === "warn");
-  const badList = session.list.filter(q => session.answers[q.id]?.result === "bad");
-  const redoList = [...badList, ...warnList];
-  const pct = total ? Math.round((okList.length / total) * 100) : 0;
+  let okCount = 0, warnCount = 0, badCount = 0;
+  // Track unique questions that ended bad or warn in this session (latest slot wins for retried items)
+  const latestByQid = new Map();
+  session.list.forEach((q, i) => {
+    const m = session.meta[i];
+    const a = m ? session.answers[m.slotId] : null;
+    if (a?.result === "ok") okCount++;
+    else if (a?.result === "warn") warnCount++;
+    else if (a?.result === "bad") badCount++;
+    if (a?.done) {
+      // Note: if retry passed, store status is 'warn' so include it in review list cleanly or show its true status
+      const eff = (m.kind === "retry" && a.result === "ok") ? "warn" : a.result;
+      latestByQid.set(q.id, { q, eff });
+    }
+  });
+  const redoEntries = [...latestByQid.values()].filter(x => x.eff === "bad" || x.eff === "warn");
+  const redoList = redoEntries.map(x => x.q);
+  const pct = total ? Math.round((okCount / total) * 100) : 0;
   const C = 2 * Math.PI * 60;
 
-  const wrongHtml = redoList.length ? redoList.map(q => {
+  const wrongHtml = redoEntries.length ? redoEntries.map(({ q, eff }) => {
     let ansPreview = "";
     if (q.type === "mcq") ansPreview = `答案：<strong>${q.ans}</strong> · ${q.exp}`;
     else if (q.type === "fill") ansPreview = `答案：<strong>${q.blanks.join(" ； ")}</strong>`;
     else ansPreview = `答案：${q.ans}`;
     const title = q.type === "def" ? `<strong>${q.term}</strong>` : q.q.replace(/\{\{BLANK\}\}/g, " ____ ");
-    const bad = session.answers[q.id]?.result === "bad";
+    const bad = eff === "bad";
+    const wc = store.wrongCount[q.id] || 0;
     return `
       <div class="mistake-item">
         <div class="m-tags">
           <span class="tag tag-type">${TYPE_META[q.type].label} #${q.num}</span>
           <span>${CH_MAP[q.chapter].name}</span>
-          <span class="tag ${bad ? "tag-bad" : "tag-warn"}">${bad ? "错题" : "模糊"}</span>
+          <span class="tag ${bad ? "tag-bad" : "tag-warn"}">${bad ? "错题" : "待跨轮巩固"}</span>
+          ${wc >= 2 ? `<span class="q-tag mix">${ic("history")}累计错 ${wc} 次</span>` : ""}
         </div>
         <div>${title}</div>
         <div style="color:var(--muted);margin-top:4px;">${ansPreview}</div>
       </div>
     `;
   }).join("") : `<p style="text-align:center;color:var(--ok);font-weight:600;margin:8px 0;">本轮没有错题，全部掌握</p>`;
+
+  const st = session.stats || {};
+  const reinforceChips = [
+    st.mixConquered ? `<span class="chip ok">${ic("history")}跨轮攻克旧错题 ${st.mixConquered}</span>` : "",
+    st.retryQueued ? `<span class="chip warn">${ic("repeat")}本轮回炉 ${st.retryPassed}/${st.retryQueued} 通过</span>` : "",
+  ].filter(Boolean).join("");
 
   const box = $("viewSummary");
   box.innerHTML = `
@@ -1417,11 +1791,12 @@ function showSummary() {
           <svg viewBox="0 0 140 140"><circle class="track" cx="70" cy="70" r="60" fill="none" stroke-width="10"/><circle class="val" id="ringVal" cx="70" cy="70" r="60" fill="none" stroke-width="10" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
           <div class="summary-score">${pct}%</div>
         </div>
-        <div class="summary-label">本轮掌握率 · 共 ${total} 题</div>
+        <div class="summary-label">本轮答对率 · 共 ${total} 题${st.mixPlanned ? `（含 ${st.mixPlanned} 道跨轮穿插错题）` : ""}</div>
         <div class="chips">
-          <span class="chip ok">${ic("check")}掌握 ${okList.length}</span>
-          <span class="chip warn">${ic("alert")}模糊 ${warnList.length}</span>
-          <span class="chip bad">${ic("x")}错题 ${badList.length}</span>
+          <span class="chip ok">${ic("check")}答对 ${okCount}</span>
+          <span class="chip warn">${ic("alert")}模糊 ${warnCount}</span>
+          <span class="chip bad">${ic("x")}答错 ${badCount}</span>
+          ${reinforceChips}
         </div>
         <div class="summary-actions">
           ${redoList.length ? `<button class="btn btn-primary btn-lg" onclick="redoMistakes()">${ic("retry")}重刷这 ${redoList.length} 道题</button>` : ""}
@@ -1431,7 +1806,7 @@ function showSummary() {
       </div>
     </div>
     <div class="card">
-      <div class="sec-head"><div class="sec-title">错题与模糊回顾（${redoList.length}）</div></div>
+      <div class="sec-head"><div class="sec-title">错题与待巩固回顾（${redoList.length}）</div></div>
       ${wrongHtml}
     </div>
   `;
@@ -1464,9 +1839,9 @@ document.addEventListener("keydown", (e) => {
   const tag = e.target.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
   if (tag === "BUTTON" && (k === "Enter" || k === " ")) return; // 让聚焦按钮自己响应
-  const q = session.list[session.idx];
+  const { q, key } = curSlot();
   if (!q) return;
-  const ans = session.answers[q.id] || {};
+  const ans = session.answers[key] || {};
 
   if (k === "ArrowLeft") { goPrev(); return; }
   if (k === "ArrowRight") { goNext(); return; }
@@ -1495,8 +1870,8 @@ document.addEventListener("keydown", (e) => {
 
 // Progress Backup & Clear
 document.getElementById("btnClearProgress").onclick = () => {
-  if (confirm("确定清空所有本地刷题记录与错题本吗？（题库不受影响）")) {
-    store = { status: {}, stars: {}, wrongCount: {} };
+  if (confirm("确定清空所有本地刷题记录、待巩固与历史错题库吗？（题库不受影响）")) {
+    store = normalizeStore(null);
     saveStore();
     renderHome();
   }
@@ -1515,7 +1890,7 @@ function importBackup() {
   try {
     const parsed = JSON.parse(document.getElementById("backupArea").value.trim());
     if (!parsed || typeof parsed !== "object") throw new Error("格式无效");
-    store = { status: parsed.status || {}, stars: parsed.stars || {}, wrongCount: parsed.wrongCount || {} };
+    store = normalizeStore(parsed);
     saveStore();
     closeBackup();
     renderHome();
@@ -1585,7 +1960,8 @@ function fallbackCopy(text) {
 
 function buildQuestionContext(q) {
   const ch = CH_MAP[q.chapter];
-  const ans = session.answers[q.id] || {};
+  const { key } = curSlot();
+  const ans = session.answers[key] || {};
   let lines = [
     `课程：《水产动物组织胚胎学》（华南农业大学，李霞主编第二版）`,
     `章节：${ch.name}（${ch.part}）`,
