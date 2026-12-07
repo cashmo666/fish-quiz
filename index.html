@@ -771,7 +771,7 @@ let cfg = {
   chapters: new Set([1,2,3,4,5,6,7,8,9,10,11,12]),
   fillMode: "reveal",   // 'reveal' | 'type'
   scope: "all",         // 'all' | 'orig' | 'review' | 'history' | 'unseen' | 'star'
-  order: "seq",         // 'seq' | 'rand'
+  order: "rand",        // 'rand' | 'seq'
   limit: 0,             // 0 = all, 15, 30, 50
   mixMode: initPrefs.mixMode,             // 'off' | 'light' | 'strong'
   inSessionRetry: initPrefs.inSessionRetry, // true | false
@@ -921,15 +921,17 @@ function quickStart(kind) {
   cfg.chapters = new Set(ALL_CH);
   if (kind === "continue") {
     cfg.scope = BANK.questions.some(q => !store.status[q.id]) ? "unseen" : "all";
-    cfg.order = "seq"; cfg.limit = 20;
+    cfg.order = "rand"; cfg.limit = 20;
   } else if (kind === "review") {
     cfg.scope = "review"; cfg.order = "rand"; cfg.limit = 0;
   } else if (kind === "history") {
     cfg.scope = "history"; cfg.order = "seq"; cfg.limit = 0;
   } else if (kind === "orig") {
     cfg.scope = "orig"; cfg.order = "seq"; cfg.limit = 0;
-  } else if (kind === "random") {
-    cfg.scope = "all"; cfg.order = "rand"; cfg.limit = 15;
+  } else if (kind === "mcq") {
+    cfg.types = new Set(["mcq"]);
+    cfg.scope = BANK.questions.some(q => q.type === "mcq" && !store.status[q.id]) ? "unseen" : "all";
+    cfg.order = "rand"; cfg.limit = 20;
   }
   startSession();
 }
@@ -969,10 +971,16 @@ function renderHome() {
     <div class="stat-box ${historyCnt ? "clickable" : ""}" ${historyCnt ? `onclick="quickStart('history')" title="点击查看考前历史错题库（永不移除）"` : ""}><div class="stat-num warn">${historyCnt}</div><div class="stat-lbl">历史错题（永久保留）</div></div>
   `;
 
-  // Estimate mix count for continue quick card
+  // Estimate mix count for continue & mcq quick cards
   const contScope = unseenCnt > 0 ? "unseen" : "all";
   const contBase = all.filter(q => contScope === "unseen" ? !store.status[q.id] : true).slice(0, 20);
   const contMix = pickMixQuestions(contBase, new Set(ALL_TYPES), contScope).length;
+
+  const mcqAll = all.filter(q => q.type === "mcq");
+  const mcqUnseenCnt = mcqAll.filter(q => !store.status[q.id]).length;
+  const mcqScope = mcqUnseenCnt > 0 ? "unseen" : "all";
+  const mcqBase = mcqAll.filter(q => mcqScope === "unseen" ? !store.status[q.id] : true).slice(0, 20);
+  const mcqMix = pickMixQuestions(mcqBase, new Set(["mcq"]), mcqScope).length;
 
   const reviewCard = reviewCnt > 0
     ? { k: "review", ico: "retry", cls: "red", title: "错题重刷", desc: `${reviewCnt} 道待巩固错题，随机排序攻克`, on: true }
@@ -983,11 +991,14 @@ function renderHome() {
   const quick = [
     { k: "continue", ico: "play", cls: "", title: unseenCnt ? "继续刷题" : "再刷一轮",
       desc: unseenCnt
-        ? `还有 ${unseenCnt} 道新题，每组 20 题${contMix ? ` + 穿插 ${contMix} 道错题` : ""}`
-        : `题库已全部做过，每组 20 题${contMix ? ` + 穿插 ${contMix} 道错题` : ""}`, on: true },
+        ? `还有 ${unseenCnt} 道新题，全打乱抽 20 题${contMix ? ` + 穿插 ${contMix} 错题` : ""}`
+        : `题库已全部做过，全打乱抽 20 题${contMix ? ` + 穿插 ${contMix} 错题` : ""}`, on: true },
     reviewCard,
     { k: "orig", ico: "flag", cls: "amber", title: "老师原题", desc: `${origCnt} 道，期末最该先过一遍`, on: origCnt > 0 },
-    { k: "random", ico: "dice", cls: "green", title: "随机 15 题", desc: "全书随机抽题，快速热身", on: true },
+    { k: "mcq", ico: "listcheck", cls: "green", title: "选择题速刷",
+      desc: mcqUnseenCnt
+        ? `还有 ${mcqUnseenCnt} 道未做选择，随机 20 题${mcqMix ? ` + 穿插 ${mcqMix} 错题` : ""}`
+        : `全书 ${mcqAll.length} 道选择随机抽 20 题${mcqMix ? ` + 穿插 ${mcqMix} 错题` : ""}`, on: mcqAll.length > 0 },
   ];
   $("quickGrid").innerHTML = quick.map(c => `
     <button class="qcard-btn" ${c.on ? "" : "disabled"} onclick="quickStart('${c.k}')">
@@ -1053,7 +1064,7 @@ function renderHome() {
     ["star", `收藏 <span class="cnt">${starCnt}</span>`],
   ].map(([k, lbl]) => pill(cfg.scope === k, `setCfg('scope','${k}')`, lbl)).join("");
 
-  $("orderPills").innerHTML = [["seq", "按章顺序"], ["rand", `${ic("shuffle")}随机乱序`]]
+  $("orderPills").innerHTML = [["rand", `${ic("shuffle")}随机乱序`], ["seq", "按章顺序"]]
     .map(([k, lbl]) => pill(cfg.order === k, `setCfg('order','${k}')`, lbl)).join("");
 
   $("limitPills").innerHTML = [[0, "全部"], [15, "15 题"], [30, "30 题"], [50, "50 题"]]
